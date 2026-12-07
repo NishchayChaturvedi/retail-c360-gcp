@@ -1,0 +1,14 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Generated data (lands in GCS, never in git)
+data/
+*.parquet
+
+# Credentials and local config
+.env
+*.json
+!package.json
+.DS_Store
