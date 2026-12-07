@@ -24,8 +24,16 @@ def q(client: bigquery.Client, sql: str) -> list[dict]:
 
 
 def is_permission(e: Exception) -> bool:
+    """True only for IAM propagation delays; billing/eligibility errors never self-heal."""
     t = str(e).lower()
+    if "billing account" in t or "terms and policies" in t:
+        return False
     return isinstance(e, (gexc.Forbidden, gexc.PermissionDenied)) or "permission" in t
+
+
+def is_billing(e: Exception) -> bool:
+    t = str(e).lower()
+    return "billing account" in t or "terms and policies" in t
 
 
 def try_candidate(client, dataset, model, conn, endpoint, test_sql, ok) -> tuple[bool, str]:
@@ -36,11 +44,16 @@ def try_candidate(client, dataset, model, conn, endpoint, test_sql, ok) -> tuple
             rows = q(client, test_sql.format(model=f"{dataset}.{model}"))
             return ok(rows), str(rows)[:200]
         except Exception as e:  # noqa: BLE001
+            if is_billing(e):
+                raise SystemExit(
+                    "Vertex AI refused the call: the billing account is not eligible (usually a Free Trial "
+                    "account).\nUpgrade it at console.cloud.google.com/billing (Activate full account), then "
+                    f"rerun ./run_phase3.sh models.\nDetail: {str(e).splitlines()[0][:300]}")
             if is_permission(e) and attempt < 5:
                 print(f"   {endpoint}: permission not active yet; retry {attempt}/4 in 45s")
                 time.sleep(45)
                 continue
-            return False, str(e).splitlines()[0][:200]
+            return False, str(e).splitlines()[0][:400]
     return False, "exhausted retries"
 
 

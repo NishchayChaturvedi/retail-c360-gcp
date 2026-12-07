@@ -39,7 +39,10 @@ Run `./run_phase3.sh setup | budget | models | corpus | embed | verify`, then re
 - [~] APIs: `aiplatform`, `bigqueryconnection`, `billingbudgets`, `cloudbilling`
 - [~] Dataset `c360_ai` (no expiration): remote models + embeddings
 - [~] Connection `us-west1.vertex-ai-conn`; its service account -> Vertex AI User
-- [~] Budget alert "retail-c360-lab monthly": $20, alerts at 50/90/100%
+- [x] Budget alert "retail-c360-lab monthly": $20, alerts at 50/90/100% (created 2026-12-07)
+- [x] Dataset `c360_ai`, connection `us-west1.vertex-ai-conn`, Vertex AI User grant (2026-12-07)
+- [x] Finding: Vertex AI Gemini calls require a paid (non-trial) billing account:
+      "Access requires an eligible paid billing account in a supported region"
 - [~] Models (smoke-tested in us-west1): text = pending, embedding = pending, 768 dims
 - [~] Corpus: `c360_silver.product_catalog_rich` (1,000), `customer_interactions` (5,000)
 - [~] Planted facts: 15 RUNS_SMALL, 10 QUALITY_DEFECT, 10 HIGHLY_RATED (local truth file)
