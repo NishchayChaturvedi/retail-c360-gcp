@@ -1,4 +1,4 @@
-# Phase 1: Snowflake to GCP Translation Notes
+# 00: Snowflake to GCP Mental Model (Phase 1)
 
 Scope: the structured Customer 360 foundation (GCS landing, BigQuery bronze, silver identity spine, gold marts) in `us-west1`.
 
@@ -10,7 +10,7 @@ Scope: the structured Customer 360 foundation (GCS landing, BigQuery bronze, sil
 | Default billing | Warehouse uptime, regardless of bytes read | On-demand: bytes processed per query ($6.25/TiB, first 1 TiB per month free, 10 MB minimum per table referenced) |
 | Predictable spend | Fixed warehouse size, auto-suspend, resource monitors | Editions with slot reservations and autoscaler (billed per slot-hour), or on-demand with byte caps |
 | Concurrency | Multi-cluster warehouses | Shared pool (around 2,000 concurrent slots per project on-demand) or reserved slots |
-| Cost guardrail in this repo | Resource monitor + auto-suspend | `--maximum_bytes_billed` on every query (1 GB cap in `run_phase1.sh`) and a 30-day default table expiration on every dataset |
+| Cost guardrail in this repo | Resource monitor + auto-suspend | `--maximum_bytes_billed` on every query (1 GB cap, set in `scripts/common.sh`) and a 30-day default table expiration on bronze |
 
 Mental shift: on Snowflake you pay for how long compute runs; on BigQuery on-demand you pay for how much data a query reads. Query design (column selection, partition filters) becomes the primary cost lever. `SELECT *` is a cost decision on BigQuery.
 

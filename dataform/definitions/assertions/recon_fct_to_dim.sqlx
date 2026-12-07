@@ -1,0 +1,13 @@
+config {
+  type: "assertion",
+  description: "Identified net revenue in fct_orders must equal total net_spend in dim_customer_360"
+}
+
+-- Returns a row (fails) when the two gold tables disagree.
+SELECT fct_net, dim_net, fct_net - dim_net AS diff
+FROM (
+  SELECT
+    (SELECT SUM(net_revenue) FROM ${ref("fct_orders")} WHERE master_customer_id IS NOT NULL) AS fct_net,
+    (SELECT SUM(net_spend) FROM ${ref("dim_customer_360")}) AS dim_net
+)
+WHERE fct_net != dim_net

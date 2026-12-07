@@ -1,24 +1,89 @@
-# Retail Customer 360 on GCP: Phase 1 (structured foundation)
+# Retail Customer 360 on GCP
 
-GCS landing -> BigQuery bronze -> silver identity spine -> gold marts, in `us-west1`.
+A phased retail Customer 360 on Google Cloud: GCS landing, BigQuery bronze/silver/gold,
+Dataform, column-level PII governance, and (planned) Vertex AI retrieval, multimodal
+enrichment and an evaluated agent. Each phase includes Snowflake-to-GCP translation notes.
+
+Project `retail-c360-lab` | Region `us-west1` | Status: see [ROADMAP.md](ROADMAP.md)
 
 ```
-src/generate_retail_data.py        messy omnichannel data -> Parquet -> gs://<project>-retail-c360-raw/landing/dt=2026-12-07/
-sql/01_silver_identity_map.sql     c360_silver.customer_identity_map (loyalty_id > email > phone)
-sql/03_gold_fct_orders.sql         c360_gold.fct_orders (line grain, signed returns; partitioned + clustered)
-sql/02_gold_dim_customer_360.sql   c360_gold.dim_customer_360 (reads fct_orders, so runs after 03)
-sql/04_verify_row_counts.sql       row counts by layer
-sql/05_verify_quality.sql          identity distribution, dedupe, revenue reconciliation
-docs/phase1_snowflake_to_gcp.md    Snowflake -> BigQuery translation notes
-run_phase1.sh                      end-to-end runner
+src/generate_retail_data.py              synthetic messy omnichannel data -> Parquet -> GCS
+src/setup_governance.py                  PII taxonomy, policy tags, masking rules, access
+src/verify_masking.py                    raw vs masked proof with a test service account
+src/evaluate_identity_resolution.py      precision / recall vs ground truth
+dataform/                                silver + gold transforms and assertions (source of truth)
+sql/04-06_verify_*.sql                   row counts, quality, governance checks
+run_phase1.sh / run_phase2.sh            idempotent runners (setup | ... | verify)
+docs/architecture/                       living architecture diagram and inventory
+docs/adr/                                architecture decision records
+gcp-learning-notes/                      Snowflake-to-GCP notes per phase
+AGENTS.md                                rules for coding agents (CLAUDE.md, GEMINI.md point here)
 ```
 
-Run (Cloud Shell or any machine with gcloud, bq, python3):
+## Phase 1 results
+
+From `./run_phase1.sh verify` on 2026-12-07.
+
+**Row counts**
+
+| Layer | Table | Rows |
+|---|---|---|
+| bronze | crm_customers | 10,000 |
+| bronze | products | 1,000 |
+| bronze | orders | 40,000 |
+| bronze | order_items | 100,000 |
+| silver | customer_identity_map | 10,000 |
+| gold | dim_customer_360 | 8,308 |
+| gold | fct_orders | 99,600 |
+
+`fct_orders` is 400 rows below bronze because duplicate CDC resends of the same order line
+are removed.
+
+**Identity resolution**
+
+10,000 CRM records resolved to 8,308 master customers (the generator created 8,300 real
+persons). 1,590 customers are stitched from 2+ profiles; the largest cluster has 4 records;
+8 records were held back as ambiguous (shared household phones).
+
+| match_rule | Records |
+|---|---|
+| LOYALTY_ID | 5,977 |
+| GUEST_EMAIL | 2,690 |
+| EMAIL | 450 |
+| GUEST_PHONE | 318 |
+| PHONE | 292 |
+| UNMATCHED | 189 |
+| GUEST_PHONE_TO_EMAIL | 84 |
+
+**Data quality**
+
+| Check | Result |
+|---|---|
+| Duplicate order lines in gold | 0 |
+| Unknown channel labels after standardization | 0 |
+| Order lines without a product | 0 |
+| fct identified net revenue minus dim net spend | 0 |
+| Order lines from anonymous POS sales | 3,278 |
+
+**Business metrics**
+
+| Metric | Value |
+|---|---|
+| Sales (after discounts) | 6,537,537.47 |
+| Returns | 238,651.25 |
+| Net revenue | 6,298,886.22 |
+| Gross margin | 46.19% |
+| Return orders share of orders | 8.0% |
+
+Channel preference: POS_STORE 3,221 | ECOMMERCE 2,262 | OMNICHANNEL 1,400 | NO_PURCHASES 1,425
+
+## Run
 
 ```bash
-gcloud config set project <your-project>
-./run_phase1.sh            # or one step: setup | generate | bronze | transform | verify
+export GOOGLE_CLOUD_PROJECT=retail-c360-lab
+./run_phase1.sh            # setup | generate | bronze | transform | verify
+./run_phase2.sh            # setup | governance | transform | masking | benchmark | verify
 ```
 
-Out of scope for Phase 1: embeddings, vector search, multimodal enrichment, agents, evaluation pipelines.
-A ground-truth CRM-record-to-person file is written locally to `data/_truth/` for later identity evaluation.
+Bronze tables expire 30 days after load; silver and gold do not. Rebuild bronze with
+`./run_phase1.sh bronze`, then `./run_phase1.sh transform`.

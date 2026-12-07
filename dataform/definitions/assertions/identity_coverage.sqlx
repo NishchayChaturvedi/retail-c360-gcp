@@ -1,0 +1,16 @@
+config {
+  type: "assertion",
+  description: "Every bronze CRM record is mapped exactly once, and every identified order customer resolves"
+}
+
+-- Fails on CRM records missing from the identity map, or orders whose customer_id does not resolve.
+SELECT 'crm_record_unmapped' AS issue, c.customer_id AS id
+FROM ${ref("crm_customers")} AS c
+LEFT JOIN ${ref("customer_identity_map")} AS m ON m.source_customer_id = c.customer_id
+WHERE m.source_customer_id IS NULL
+
+UNION ALL
+
+SELECT 'order_customer_unresolved', f.order_item_id
+FROM ${ref("fct_orders")} AS f
+WHERE f.source_customer_id IS NOT NULL AND f.master_customer_id IS NULL

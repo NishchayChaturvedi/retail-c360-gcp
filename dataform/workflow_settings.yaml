@@ -1,0 +1,5 @@
+defaultProject: retail-c360-lab
+defaultLocation: us-west1
+defaultDataset: c360_gold
+defaultAssertionDataset: c360_assertions
+dataformCoreVersion: 3.0.0

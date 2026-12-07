@@ -1,27 +1,14 @@
 #!/usr/bin/env bash
-# Retail Customer 360, Phase 1: GCP guardrails -> data -> bronze -> silver -> gold -> verify
+# Retail Customer 360, Phase 1: GCP setup -> data -> bronze -> Dataform transforms -> verify
 #
 # Usage: ./run_phase1.sh [all|setup|generate|bronze|transform|verify]
 # Idempotent: every step can be rerun safely.
+# Since Phase 2, transforms live in dataform/ (source of truth); sql/ holds verification only.
 set -euo pipefail
 cd "$(dirname "$0")"
+source scripts/common.sh
 
-PROJECT_ID="${GOOGLE_CLOUD_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}"
-if [[ -z "${PROJECT_ID}" || "${PROJECT_ID}" == "(unset)" ]]; then
-  echo "No GCP project. Set GOOGLE_CLOUD_PROJECT or run: gcloud config set project <id>" >&2
-  exit 1
-fi
-export GOOGLE_CLOUD_PROJECT="${PROJECT_ID}"
-REGION="us-west1"
-BUCKET="gs://${PROJECT_ID}-retail-c360-raw"
-DT="2026-12-07"
-LANDING="${BUCKET}/landing/dt=${DT}"
-TABLE_TTL_SECONDS=2592000                  # 30 days
-MAX_BYTES_BILLED=1000000000                 # 1 GB cap per query (cost guardrail)
-BQ=(bq --project_id="${PROJECT_ID}" --location="${REGION}")
 TABLES=(crm_customers products orders order_items)
-
-log() { printf '\n== %s\n' "$*"; }
 
 setup() {
   log "Project: ${PROJECT_ID} | Region: ${REGION}"
@@ -34,11 +21,14 @@ setup() {
       --uniform-bucket-level-access --public-access-prevention
   fi
 
+  # Bronze expires after 30 days (rebuildable from GCS). Silver and gold have no expiration.
   for ds in c360_bronze c360_silver c360_gold; do
     if "${BQ[@]}" show --dataset "${PROJECT_ID}:${ds}" >/dev/null 2>&1; then
       log "Dataset exists: ${ds}"
     else
-      "${BQ[@]}" mk --dataset --default_table_expiration="${TABLE_TTL_SECONDS}" \
+      local ttl=0
+      [[ "${ds}" == "c360_bronze" ]] && ttl="${BRONZE_TABLE_TTL_SECONDS}"
+      "${BQ[@]}" mk --dataset --default_table_expiration="${ttl}" \
         --description="Retail C360 ${ds#c360_} layer" "${PROJECT_ID}:${ds}"
     fi
   done
@@ -46,10 +36,7 @@ setup() {
 
 generate() {
   log "Generating data and uploading to ${LANDING}/"
-  [[ -d .venv ]] || python3 -m venv .venv
-  # shellcheck disable=SC1091
-  source .venv/bin/activate
-  pip install -q -r requirements.txt
+  activate_venv
   python src/generate_retail_data.py --dt "${DT}" --bucket "${BUCKET}"
   gcloud storage ls -l "${LANDING}/"
 }
@@ -66,22 +53,13 @@ bronze() {
   done
 }
 
-run_sql() {
-  log "Running $1"
-  "${BQ[@]}" query --use_legacy_sql=false --maximum_bytes_billed="${MAX_BYTES_BILLED}" < "$1"
-}
-
 transform() {
-  run_sql sql/01_silver_identity_map.sql
-  run_sql sql/03_gold_fct_orders.sql          # 02 reads fct_orders, so 03 runs first
-  run_sql sql/02_gold_dim_customer_360.sql
+  run_dataform run
 }
 
 verify() {
-  log "Row counts"
-  "${BQ[@]}" --format=pretty query --use_legacy_sql=false < sql/04_verify_row_counts.sql
-  log "Quality checks"
-  "${BQ[@]}" --format=pretty query --use_legacy_sql=false --max_rows=100 < sql/05_verify_quality.sql
+  run_sql sql/04_verify_row_counts.sql
+  run_sql sql/05_verify_quality.sql
 }
 
 case "${1:-all}" in

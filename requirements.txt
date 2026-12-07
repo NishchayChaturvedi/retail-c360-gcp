@@ -2,3 +2,6 @@ faker>=25.0
 pandas>=2.2
 pyarrow>=16.0
 numpy>=1.26
+google-cloud-bigquery>=3.25
+google-auth>=2.30
+requests>=2.32

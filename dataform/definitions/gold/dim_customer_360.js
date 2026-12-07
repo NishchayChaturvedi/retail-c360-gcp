@@ -1,22 +1,47 @@
--- =============================================================================
--- 02_gold_dim_customer_360.sql
--- c360_gold.dim_customer_360: one row per master_customer_id.
---
--- Attribute survivorship (field by field, first non-null wins):
---   loyalty-member records first, then most recently updated record.
--- Purchase metrics come from c360_gold.fct_orders so revenue logic lives in one
--- place. Run order: 01 -> 03 -> 02 (run_phase1.sh handles this).
---
---   lifetime_orders    distinct SALE orders
---   sales_amount       after discounts, before returns
---   net_spend          sales_amount - return_amount
---   return_rate        return_amount / sales_amount (value-based)
---   channel_preference >= 70% of sale orders in one channel, else OMNICHANNEL
--- =============================================================================
-CREATE OR REPLACE TABLE c360_gold.dim_customer_360
-CLUSTER BY master_customer_id
-OPTIONS (description = 'Customer 360: golden attributes, stitched identity count, purchase and return behavior')
-AS
+// c360_gold.dim_customer_360: one row per master_customer_id.
+// Field-level survivorship (first non-null wins): loyalty-member records first, then most
+// recently updated. Purchase metrics aggregate fct_orders so revenue logic lives in one place.
+// Raw PII columns carry policy tags when governance vars are supplied (column-level security:
+// only Fine-Grained Readers can select them). Masked copies (email_masked, phone_last4,
+// birth_year) are computed here, untagged, for analysts. See ADR 002 for why masking is static.
+
+const vars = (dataform.projectConfig && dataform.projectConfig.vars) || {};
+const col = (description, tagVar) =>
+  vars[tagVar] ? { description, bigqueryPolicyTags: [vars[tagVar]] } : { description };
+
+publish("dim_customer_360", {
+  type: "table",
+  schema: "c360_gold",
+  description: "Customer 360: golden attributes, stitched identity count, purchase and return behavior",
+  bigquery: { clusterBy: ["master_customer_id"] },
+  columns: {
+    master_customer_id: col("Canonical customer ID from c360_silver.customer_identity_map"),
+    first_name: col("Survivor first name", "pii_name_address_tag"),
+    last_name: col("Survivor last name", "pii_name_address_tag"),
+    email: col("Survivor normalized email", "pii_email_tag"),
+    phone: col("Survivor normalized 10-digit phone", "pii_phone_tag"),
+    address_line1: col("Survivor street address", "pii_name_address_tag"),
+    birth_date: col("Survivor birth date (masked to year for analysts)", "pii_dob_tag"),
+    email_masked: col("Email with local part replaced by XXXXX; domain kept (untagged)"),
+    phone_last4: col("Last four digits of phone (untagged)"),
+    birth_year: col("Year of birth only (untagged)"),
+    stitched_profile_count: col("CRM records merged into this customer"),
+    channel_preference: col("POS_STORE or ECOMMERCE if >= 70% of sale orders, else OMNICHANNEL; NO_PURCHASES"),
+    net_spend: col("sales_amount - return_amount"),
+    return_rate: col("return_amount / sales_amount (value-based)"),
+  },
+  assertions: {
+    uniqueKey: ["master_customer_id"],
+    nonNull: ["master_customer_id", "stitched_profile_count", "channel_preference"],
+    rowConditions: [
+      "stitched_profile_count >= 1",
+      "loyalty_id_count <= 1",
+      "net_spend = sales_amount - return_amount",
+      "return_rate IS NULL OR return_rate BETWEEN 0 AND 1",
+      "channel_preference IN ('POS_STORE', 'ECOMMERCE', 'OMNICHANNEL', 'NO_PURCHASES')",
+    ],
+  },
+}).query((ctx) => `
 WITH
 profiles AS (
   SELECT
@@ -39,8 +64,8 @@ profiles AS (
     c.updated_at,
     -- survivorship rank: loyalty records first, then freshest
     (im.loyalty_id_norm IS NULL) AS sort_not_member
-  FROM c360_silver.customer_identity_map AS im
-  JOIN c360_bronze.crm_customers AS c
+  FROM ${ctx.ref("customer_identity_map")} AS im
+  JOIN ${ctx.ref("crm_customers")} AS c
     ON c.customer_id = im.source_customer_id
 ),
 
@@ -82,13 +107,13 @@ purchases AS (
     SUM(gross_margin) AS net_gross_margin,
     MIN(IF(order_type = 'SALE', order_date, NULL)) AS first_order_date,
     MAX(IF(order_type = 'SALE', order_date, NULL)) AS last_order_date
-  FROM c360_gold.fct_orders
+  FROM ${ctx.ref("fct_orders")}
   WHERE master_customer_id IS NOT NULL
   GROUP BY master_customer_id
 ),
 
 as_of AS (
-  SELECT MAX(order_date) AS as_of_date FROM c360_gold.fct_orders
+  SELECT MAX(order_date) AS as_of_date FROM ${ctx.ref("fct_orders")}
 )
 
 SELECT
@@ -104,6 +129,10 @@ SELECT
   g.address.state,
   g.address.postal_code,
   g.birth_date,
+  -- static masked copies: untagged, safe for analysts without Fine-Grained Reader
+  CONCAT('XXXXX@', SPLIT(g.email, '@')[SAFE_OFFSET(1)]) AS email_masked,
+  RIGHT(g.phone, 4) AS phone_last4,
+  EXTRACT(YEAR FROM g.birth_date) AS birth_year,
   g.marketing_opt_in,
   g.stitched_profile_count,
   g.loyalty_id_count,
@@ -133,4 +162,5 @@ SELECT
   CURRENT_TIMESTAMP() AS _built_at
 FROM golden AS g
 CROSS JOIN as_of AS a
-LEFT JOIN purchases AS p USING (master_customer_id);
+LEFT JOIN purchases AS p USING (master_customer_id)
+`);
