@@ -54,7 +54,7 @@ bronze() {
 }
 
 transform() {
-  run_dataform run
+  run_dataform run core
 }
 
 verify() {

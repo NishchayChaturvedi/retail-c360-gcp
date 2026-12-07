@@ -17,14 +17,17 @@ flowchart LR
   TRUTH[(local ground truth)] --> BENCH[identity benchmark]
   SI --> BENCH
 
-  GO -.-> P3[Phase 3: Vertex AI connection,<br/>remote models, corpus, embeddings]
-  P3 -.-> P4[Phase 4: VECTOR_SEARCH +<br/>grounded answers]
+  CORP[corpus generator<br/>templates + planted facts] -->|Parquet via GCS| CS[c360_silver<br/>product_catalog_rich<br/>customer_interactions]
+  GO --> CORP
+  CS -->|Dataform tag ai<br/>PII gate| AI[c360_ai<br/>product_embeddings<br/>interaction_embeddings]
+  CONN[[us-west1.vertex-ai-conn<br/>remote models]] -.calls Vertex AI.-> AI
+  AI -.-> P4[Phase 4: VECTOR_SEARCH +<br/>grounded answers]
   P4 -.-> P5[Phase 5: object tables,<br/>multimodal attributes]
   P5 -.-> P6[Phase 6: retention agent<br/>+ evaluation]
   P6 -.-> P7[Phase 7: UI]
 
   classDef planned stroke-dasharray: 5 5
-  class P3,P4,P5,P6,P7 planned
+  class P4,P5,P6,P7 planned
 ```
 
 ## Inventory
@@ -41,6 +44,11 @@ flowchart LR
 | `c360_pii_taxonomy` | Policy tag taxonomy | setup_governance.py | Fine-grained access control on |
 | Data policies (dynamic masking) | Not created | setup_governance.py | Requires a Google Cloud organization; static masking used |
 | `c360-analyst-test` | Service account | run_phase2 setup | Masking proof identity |
+| `c360_silver.product_catalog_rich`, `customer_interactions` | Tables | run_phase3 corpus | Template corpus, no contact PII |
+| `us-west1.vertex-ai-conn` | BigQuery connection | run_phase3 setup | Service account holds Vertex AI User |
+| `c360_ai.text_model`, `c360_ai.embedding_model` | Remote models | src/select_models.py | Endpoints in `config/models.env` |
+| `c360_ai.product_embeddings`, `interaction_embeddings` | Incremental tables | Dataform (tag ai) | 768-dim, gated on PII assertion |
+| Budget "retail-c360-lab monthly" | Billing budget | run_phase3 budget | $20, alerts 50/90/100% |
 
 ## Access model
 

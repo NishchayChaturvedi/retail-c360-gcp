@@ -17,6 +17,7 @@ const col = (description, tagVar) =>
 
 publish("customer_identity_map", {
   type: "table",
+  tags: ["core"],
   schema: "c360_silver",
   description: "CRM source record -> master_customer_id (deterministic waterfall: loyalty_id > email > phone)",
   bigquery: { clusterBy: ["master_customer_id"] },

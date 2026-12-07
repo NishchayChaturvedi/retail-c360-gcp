@@ -46,7 +46,7 @@ governance() {
 }
 
 transform() {
-  run_dataform run
+  run_dataform run core
 }
 
 masking() {

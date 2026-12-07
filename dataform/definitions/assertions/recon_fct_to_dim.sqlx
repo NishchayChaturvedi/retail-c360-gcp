@@ -1,5 +1,6 @@
 config {
   type: "assertion",
+  tags: ["core"],
   description: "Identified net revenue in fct_orders must equal total net_spend in dim_customer_360"
 }
 

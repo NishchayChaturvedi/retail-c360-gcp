@@ -33,9 +33,18 @@ Verified 2026-12-07 with `./run_phase2.sh masking | benchmark | verify`.
       false-merge 0.0000% | false-split 0.5009% (8,308 masters vs 8,300 persons)
 - [x] Row counts and quality checks unchanged from Phase 1 after the Dataform migration
 
-## Phase 3: AI foundation [ ]
-Model and region availability check (step 0), billing budget alert, Vertex AI connection,
-remote embedding and Gemini models, template-generated text corpus with planted facts, embeddings.
+## Phase 3: AI foundation [~]
+Run `./run_phase3.sh setup | budget | models | corpus | embed | verify`, then record results.
+
+- [~] APIs: `aiplatform`, `bigqueryconnection`, `billingbudgets`, `cloudbilling`
+- [~] Dataset `c360_ai` (no expiration): remote models + embeddings
+- [~] Connection `us-west1.vertex-ai-conn`; its service account -> Vertex AI User
+- [~] Budget alert "retail-c360-lab monthly": $20, alerts at 50/90/100%
+- [~] Models (smoke-tested in us-west1): text = pending, embedding = pending, 768 dims
+- [~] Corpus: `c360_silver.product_catalog_rich` (1,000), `customer_interactions` (5,000)
+- [~] Planted facts: 15 RUNS_SMALL, 10 QUALITY_DEFECT, 10 HIGHLY_RATED (local truth file)
+- [~] Embeddings: `c360_ai.product_embeddings`, `c360_ai.interaction_embeddings` (Dataform, tag ai)
+- [~] Verify: counts, dimensions, PII check, nearest-neighbour sanity vs chance
 
 ## Phase 4: Vector search and grounded answers [ ]
 Brute-force `VECTOR_SEARCH` (below vector-index minimum at this scale), grounded answers with
@@ -53,6 +62,7 @@ ADK agent with 3 read-only, 1 GB-capped BigQuery tools; golden eval set (DRAFT b
 ## Rebuild
 ```bash
 ./run_phase1.sh bronze      # reload bronze from GCS (bronze expires after 30 days)
-./run_phase1.sh transform   # Dataform: silver + gold + assertions
+./run_phase1.sh transform   # Dataform tag core: silver + gold + assertions
+./run_phase3.sh embed       # Dataform tag ai: embeddings (incremental, only new rows)
 ./run_phase2.sh verify
 ```

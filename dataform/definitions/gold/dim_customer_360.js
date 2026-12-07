@@ -11,6 +11,7 @@ const col = (description, tagVar) =>
 
 publish("dim_customer_360", {
   type: "table",
+  tags: ["core"],
   schema: "c360_gold",
   description: "Customer 360: golden attributes, stitched identity count, purchase and return behavior",
   bigquery: { clusterBy: ["master_customer_id"] },

@@ -1,0 +1,10 @@
+config {
+  type: "assertion",
+  tags: ["ai"],
+  description: "Interaction text must not contain email addresses or phone-number patterns before it is embedded"
+}
+
+SELECT interaction_id, interaction_type
+FROM ${ref("customer_interactions")}
+WHERE REGEXP_CONTAINS(interaction_text, r'@')
+   OR REGEXP_CONTAINS(interaction_text, r'[0-9]{3}[-. )]{1,2}[0-9]{3}[-. ][0-9]{4}')

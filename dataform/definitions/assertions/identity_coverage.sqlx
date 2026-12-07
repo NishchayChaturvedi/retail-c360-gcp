@@ -1,5 +1,6 @@
 config {
   type: "assertion",
+  tags: ["core"],
   description: "Every bronze CRM record is mapped exactly once, and every identified order customer resolves"
 }
 

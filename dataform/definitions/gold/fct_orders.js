@@ -5,6 +5,7 @@
 
 publish("fct_orders", {
   type: "table",
+  tags: ["core"],
   schema: "c360_gold",
   description: "Order-line fact, signed for returns; partitioned by order_date, clustered by master_customer_id",
   bigquery: {

@@ -11,9 +11,11 @@ src/generate_retail_data.py              synthetic messy omnichannel data -> Par
 src/setup_governance.py                  PII taxonomy, policy tags, masking rules, access
 src/verify_masking.py                    raw vs masked proof with a test service account
 src/evaluate_identity_resolution.py      precision / recall vs ground truth
+src/select_models.py                     smoke-tests Gemini endpoints, creates remote models
+src/generate_unstructured_corpus.py      template corpus with planted facts
 dataform/                                silver + gold transforms and assertions (source of truth)
-sql/04-06_verify_*.sql                   row counts, quality, governance checks
-run_phase1.sh / run_phase2.sh            idempotent runners (setup | ... | verify)
+sql/04-07_verify_*.sql                   row counts, quality, governance, AI checks
+run_phase1-3.sh                          idempotent runners (setup | ... | verify)
 docs/architecture/                       living architecture diagram and inventory
 docs/adr/                                architecture decision records
 gcp-learning-notes/                      Snowflake-to-GCP notes per phase
@@ -101,6 +103,7 @@ analysts read masked columns built in Dataform. Details: `docs/adr/002-*.md`.
 export GOOGLE_CLOUD_PROJECT=retail-c360-lab
 ./run_phase1.sh            # setup | generate | bronze | transform | verify
 ./run_phase2.sh            # setup | governance | transform | masking | benchmark | verify
+./run_phase3.sh            # setup | budget | models | corpus | embed | verify
 ```
 
 Bronze tables expire 30 days after load; silver and gold do not. Rebuild bronze with
