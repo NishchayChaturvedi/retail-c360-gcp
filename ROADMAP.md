@@ -15,20 +15,23 @@ Verified 2026-12-07 with `./run_phase1.sh verify`.
 - [x] Gold `c360_gold.dim_customer_360` 8,308 | `c360_gold.fct_orders` 99,600 (400 CDC resends removed)
 - [x] Quality: 0 duplicate lines, 0 unknown channels, 0 lines without product, fct-to-dim reconciliation 0
 
-## Phase 2: Hardening and governance [~]
-Run `./run_phase2.sh all`, then record results here.
+## Phase 2: Hardening and governance [x]
+Verified 2026-12-07 with `./run_phase2.sh masking | benchmark | verify`.
 
-- [~] APIs: `datacatalog`, `bigquerydatapolicy`, `iam`, `iamcredentials`
-- [~] Expiration: silver and gold default TTL removed; bronze keeps 30 days (rebuildable from GCS)
-- [~] Dataform (`dataform/`) owns silver and gold; assertions in `c360_assertions`
-- [x] Taxonomy `c360_pii_taxonomy` created: HIGH_PII > PII_EMAIL, PII_PHONE, PII_NAME_ADDRESS, PII_DOB
-- [x] Dataform run: all tables built, all assertions passed (2026-12-07, before tags)
-- [x] Finding: data policies (dynamic masking) refused, project has no organization
-- [~] Static masking: `email_masked`, `phone_last4`, `birth_year` built in Dataform
-- [~] Test SA `c360-analyst-test`: `c360_gold` READER + Job User, no tag access
-- [~] View `c360_gold.dim_customer_360_analyst` (masked fields only)
-- [~] Protection proof: `./run_phase2.sh masking` (results: pending)
-- [~] Identity benchmark: `docs/identity_resolution_benchmark.md` (results: pending)
+- [x] APIs: `datacatalog`, `bigquerydatapolicy`, `iam`, `iamcredentials`
+- [x] Expiration: silver and gold none (0 tables with expiration); bronze 30 days
+- [x] Dataform (`dataform/`) owns silver and gold; all assertions pass (`c360_assertions`)
+- [x] Taxonomy `c360_pii_taxonomy`: HIGH_PII > PII_EMAIL, PII_PHONE, PII_NAME_ADDRESS, PII_DOB
+- [x] 8 columns tagged: 6 in `dim_customer_360`, 2 in `customer_identity_map`
+- [x] Finding: data policies (dynamic masking) require a Google Cloud organization; this
+      project has none. Column-level security works without one.
+- [x] Static masking: `email_masked`, `phone_last4`, `birth_year` built in Dataform
+- [x] Test SA `c360-analyst-test`: `c360_gold` READER + Job User, no tag access
+- [x] Protection proof (4/4 PASS): engineer reads raw; analyst view masked and consistent;
+      analyst denied raw email (403, policy tag); analyst denied bronze (403)
+- [x] Identity benchmark: precision 1.0000 | recall 0.9950 | F1 0.9975 |
+      false-merge 0.0000% | false-split 0.5009% (8,308 masters vs 8,300 persons)
+- [x] Row counts and quality checks unchanged from Phase 1 after the Dataform migration
 
 ## Phase 3: AI foundation [ ]
 Model and region availability check (step 0), billing budget alert, Vertex AI connection,

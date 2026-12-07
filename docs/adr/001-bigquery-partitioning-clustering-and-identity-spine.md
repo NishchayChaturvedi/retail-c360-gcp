@@ -25,7 +25,8 @@ is cheap to filter by date and by customer under on-demand (bytes-scanned) prici
   `docs/identity_resolution_benchmark.md` to prove it beats the waterfall.
 
 ## Consequences
-- Precision protected by design; some true duplicates stay split (measured in the benchmark).
+- Precision protected by design; some true duplicates stay split. Measured 2026-12-07:
+  precision 1.0000, recall 0.9950, false-merge 0.0000%, false-split 0.5009%.
 - A guest who later joins loyalty gets a new master ID. Production needs a persistent ID
   registry that carries IDs forward.
 - Date-filtered fact queries prune partitions; per-customer lookups prune clustered blocks.

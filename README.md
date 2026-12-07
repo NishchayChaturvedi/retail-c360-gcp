@@ -77,6 +77,24 @@ persons). 1,590 customers are stitched from 2+ profiles; the largest cluster has
 
 Channel preference: POS_STORE 3,221 | ECOMMERCE 2,262 | OMNICHANNEL 1,400 | NO_PURCHASES 1,425
 
+## Phase 2 results
+
+From `./run_phase2.sh masking | benchmark | verify` on 2026-12-07.
+
+| Check | Result |
+|---|---|
+| Dataform assertions (uniqueness, non-null, row rules, reconciliation, coverage) | All pass |
+| PII columns protected by policy tags | 8 |
+| Engineer (Fine-Grained Reader) reads raw PII | Pass |
+| Analyst reads masked view, values consistent with raw | Pass |
+| Analyst denied raw PII column (column-level security) | Pass (403) |
+| Analyst denied bronze (dataset IAM) | Pass (403) |
+| Identity resolution precision / recall / F1 | 1.0000 / 0.9950 / 0.9975 |
+| False merges / false splits | 0.0000% / 0.5009% |
+
+Dynamic data masking needs a Google Cloud organization; this personal project has none, so
+analysts read masked columns built in Dataform. Details: `docs/adr/002-*.md`.
+
 ## Run
 
 ```bash
