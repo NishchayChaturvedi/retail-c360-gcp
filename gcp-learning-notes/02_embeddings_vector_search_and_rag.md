@@ -44,7 +44,16 @@ document that answers it.
 | Cortex Search service | `VECTOR_SEARCH` (+ optional vector index), Phase 4 |
 | Cortex models need no setup | Connection + service account + IAM grant first |
 
+## Regional vs global endpoints
+Data lives in `us-west1`, but the newest Gemini models are only served on Google's global
+endpoint. BigQuery lets a regional dataset call a global endpoint (full URL in `ENDPOINT`),
+with one catch: storage stays regional, inference may not. Snowflake Cortex has the same
+question under a different name (cross-region inference, off by default).
+
 ## Interview talking points
+- Why the first error was misleading: BigQuery said "eligible paid billing account in a
+  supported region" when the real cause was a model not served in that region. A direct
+  REST call to the regional and global endpoints isolated it in one step.
 - Why a smoke test picks the model: Gemini versions retire on a published schedule
   (`gemini-2.5-flash` retired 2026-10-20). Hardcoding model names is a production risk.
 - Why 768 dimensions: storage and distance cost scale with dimensions; for short

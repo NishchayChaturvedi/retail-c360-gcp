@@ -15,8 +15,11 @@ answers. Data already lives in BigQuery `us-west1`.
    candidates in order and keeps the first that answers from `us-west1`:
    text `gemini-3.8-flash` > `gemini-3.5-flash` > `gemini-3.5-flash-lite`;
    embeddings `gemini-embedding-2` > `gemini-embedding-001`. The original plan's
-   `gemini-2.5-flash` was retired on 2026-10-20. Chosen endpoints go to `config/models.env`
-   and are recorded in `ROADMAP.md`.
+   `gemini-2.5-flash` was retired on 2026-10-20. Each candidate is tried on the **global
+   endpoint first**, then the regional one, because current Gemini models are not served in
+   `us-west1` (direct call returned 404; BigQuery surfaced it as a misleading "eligible paid
+   billing account in a supported region" error). Text tests use `AI.GENERATE_TEXT`, the
+   function that supports the global endpoint. Chosen endpoints go to `config/models.env`.
 3. **Separate `c360_ai` dataset** for models and embeddings: AI access can be granted or
    revoked without touching business tables, and AI storage is easy to track.
 4. **768-dimension embeddings** (`output_dimensionality`), down from the 3,072 default:
@@ -31,6 +34,10 @@ answers. Data already lives in BigQuery `us-west1`.
    Vertex AI. A $20/month budget alert (50/90/100%) on the project covers model spend.
 
 ## Consequences
+- **Data residency trade-off:** with the global endpoint, data stays stored in `us-west1` but
+  prompts and text sent for inference may be processed in any Google region. Acceptable
+  for synthetic data; a regulated workload would need a regional model or a dataset in a
+  region that serves the model.
 - The connection's service account holds Vertex AI User; anyone who can use a remote model
   in `c360_ai` can trigger model spend. Restrict `c360_ai` write/model use accordingly.
 - Changing the embedding model invalidates every stored vector (models are mathematically

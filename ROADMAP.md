@@ -41,8 +41,10 @@ Run `./run_phase3.sh setup | budget | models | corpus | embed | verify`, then re
 - [~] Connection `us-west1.vertex-ai-conn`; its service account -> Vertex AI User
 - [x] Budget alert "retail-c360-lab monthly": $20, alerts at 50/90/100% (created 2026-12-07)
 - [x] Dataset `c360_ai`, connection `us-west1.vertex-ai-conn`, Vertex AI User grant (2026-12-07)
-- [x] Finding: Vertex AI Gemini calls require a paid (non-trial) billing account:
-      "Access requires an eligible paid billing account in a supported region"
+- [x] Finding: `gemini-3.8-flash` is not served in us-west1 (direct call: 404) but answers on
+      the global endpoint. BigQuery reported the regional failure as "Access requires an
+      eligible paid billing account in a supported region" even though billing is paid and
+      linked. Smoke test now tries global first, then regional.
 - [~] Models (smoke-tested in us-west1): text = pending, embedding = pending, 768 dims
 - [~] Corpus: `c360_silver.product_catalog_rich` (1,000), `customer_interactions` (5,000)
 - [~] Planted facts: 15 RUNS_SMALL, 10 QUALITY_DEFECT, 10 HIGHLY_RATED (local truth file)

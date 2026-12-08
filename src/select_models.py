@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Create the Phase 3 remote models by smoke-testing candidate endpoints in order.
 
-For each role (text, embedding), create c360_ai.<role>_model over the first candidate
-endpoint that answers one test request from this region. Writes config/models.env.
-A permission error right after setup usually means the connection's IAM grant is still
-propagating, so the same candidate is retried before moving on.
+For each role (text, embedding) and each candidate model ID, try two endpoints:
+  1. global:   https://aiplatform.googleapis.com/v1/projects/P/locations/global/publishers/google/models/ID
+  2. regional: the short ID (BigQuery picks the endpoint for the dataset's location)
+and keep the first that answers one test request. Writes config/models.env.
+
+Finding (2026-12-07): gemini-3.8-flash is not served in us-west1 but answers on the global
+endpoint. BigQuery surfaced the regional failure as "Access requires an eligible paid
+billing account in a supported region", so that message is treated as "try the next
+endpoint", not as a billing problem. Only true IAM propagation errors are retried.
 """
 from __future__ import annotations
 
@@ -24,16 +29,17 @@ def q(client: bigquery.Client, sql: str) -> list[dict]:
 
 
 def is_permission(e: Exception) -> bool:
-    """True only for IAM propagation delays; billing/eligibility errors never self-heal."""
+    """True only for IAM propagation delays. The 'eligible paid billing account in a
+    supported region' error means the model is not served at that endpoint: never retry."""
     t = str(e).lower()
-    if "billing account" in t or "terms and policies" in t:
+    if "billing account" in t or "terms and policies" in t or "not found" in t:
         return False
     return isinstance(e, (gexc.Forbidden, gexc.PermissionDenied)) or "permission" in t
 
 
-def is_billing(e: Exception) -> bool:
-    t = str(e).lower()
-    return "billing account" in t or "terms and policies" in t
+def endpoints(project: str, model_id: str) -> list[str]:
+    return [f"https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/publishers/google/models/{model_id}",
+            model_id]
 
 
 def try_candidate(client, dataset, model, conn, endpoint, test_sql, ok) -> tuple[bool, str]:
@@ -44,11 +50,6 @@ def try_candidate(client, dataset, model, conn, endpoint, test_sql, ok) -> tuple
             rows = q(client, test_sql.format(model=f"{dataset}.{model}"))
             return ok(rows), str(rows)[:200]
         except Exception as e:  # noqa: BLE001
-            if is_billing(e):
-                raise SystemExit(
-                    "Vertex AI refused the call: the billing account is not eligible (usually a Free Trial "
-                    "account).\nUpgrade it at console.cloud.google.com/billing (Activate full account), then "
-                    f"rerun ./run_phase3.sh models.\nDetail: {str(e).splitlines()[0][:300]}")
             if is_permission(e) and attempt < 5:
                 print(f"   {endpoint}: permission not active yet; retry {attempt}/4 in 45s")
                 time.sleep(45)
@@ -72,9 +73,9 @@ def main() -> None:
 
     roles = {
         "TEXT": ("text_model", a.text,
-                 "SELECT ml_generate_text_llm_result AS result, ml_generate_text_status AS status "
-                 "FROM ML.GENERATE_TEXT(MODEL `{model}`, (SELECT 'Reply with the single word OK.' AS prompt), "
-                 "STRUCT(TRUE AS flatten_json_output, 256 AS max_output_tokens))",
+                 # AI.GENERATE_TEXT: the only text function that supports the global endpoint
+                 "SELECT status FROM AI.GENERATE_TEXT(MODEL `{model}`, "
+                 "(SELECT 'Reply with the single word OK.' AS prompt), STRUCT(256 AS max_output_tokens))",
                  lambda rows: len(rows) == 1 and rows[0]["status"] == ""),
         "EMBED": ("embedding_model", a.embed,
                   "SELECT ARRAY_LENGTH(embedding) AS dims, status "
@@ -85,11 +86,15 @@ def main() -> None:
     chosen = {}
     for role, (model, candidates, sql, ok) in roles.items():
         print(f"== {role} model -> {a.dataset}.{model}")
-        for endpoint in candidates:
-            passed, detail = try_candidate(client, a.dataset, model, a.connection, endpoint, sql, ok)
-            print(f"   {'PASS' if passed else 'FAIL'}  {endpoint}  [{detail}]")
-            if passed:
-                chosen[role] = endpoint
+        for model_id in candidates:
+            for endpoint in endpoints(a.project, model_id):
+                passed, detail = try_candidate(client, a.dataset, model, a.connection, endpoint, sql, ok)
+                label = "global" if endpoint.startswith("https://") else "regional"
+                print(f"   {'PASS' if passed else 'FAIL'}  {model_id} ({label})  [{detail}]")
+                if passed:
+                    chosen[role] = endpoint
+                    break
+            if role in chosen:
                 break
         if role not in chosen:
             raise SystemExit(f"No {role.lower()} model answered from {a.location}; see failures above.")
