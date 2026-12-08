@@ -52,17 +52,29 @@ Verified 2026-12-07 with `./run_phase3.sh models | corpus | embed | verify`.
 - [x] Sanity: top-5 neighbours share category 0.668 vs 0.0504 by chance
 
 ## Phase 4: Vector search and grounded answers [ ]
-Brute-force `VECTOR_SEARCH` (below vector-index minimum at this scale), grounded answers with
-citations and refusal rules.
+`VECTOR_SEARCH` with metadata pre-filters, vector-index threshold test, grounded answers
+from `gemini-3.8-flash` with citations and refusal rules, JSON output for evaluation.
 
-## Phase 5: Multimodal enrichment [ ]
-Object table over synthetic product images, Gemini attribute extraction, defect SKUs with
-planted higher return rates.
+## Phase 5: Predictive models with BigQuery ML [ ]
+- Generator update: realistic churn and return signals (recency decay, return-heavy
+  segments, seasonality) so models learn real patterns; rebuild Phases 1-4 data
+- Churn propensity (boosted trees / logistic regression), 90-day horizon
+- Customer lifetime value (boosted tree regressor), 12-month net spend
+- Segmentation (k-means on recency, frequency, monetary, return rate)
+- Return-risk classifier per order line
+- Evaluation: AUC, precision@k, calibration, feature importance (`ML.EVALUATE`,
+  `ML.EXPLAIN_PREDICT`); scores published to `c360_gold.customer_scores`
 
-## Phase 6: Retention agent and evaluation [ ]
-ADK agent with 3 read-only, 1 GB-capped BigQuery tools; golden eval set (DRAFT benchmark).
+## Phase 6: Multimodal enrichment [ ]
+Object table over synthetic product images, Gemini attribute extraction, image
+attributes as extra features for the return-risk model.
 
-## Phase 7: UI [ ]
+## Phase 7: Retention agent and evaluation [ ]
+ADK agent with 4 read-only, 1 GB-capped tools (profile, churn/CLV scores, interaction
+search, product recommendations); golden eval set (DRAFT benchmark).
+
+## Phase 8: UI and operations [ ]
+UI choice decided before Phase 4 (see README). Scheduling and deployment on Cloud Run.
 
 ## Rebuild
 ```bash

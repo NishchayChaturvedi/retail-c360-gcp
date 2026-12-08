@@ -22,12 +22,15 @@ flowchart LR
   CS -->|Dataform tag ai<br/>PII gate| AI[c360_ai<br/>product_embeddings<br/>interaction_embeddings]
   CONN[[us-west1.vertex-ai-conn<br/>remote models]] -.calls Vertex AI.-> AI
   AI -.-> P4[Phase 4: VECTOR_SEARCH +<br/>grounded answers]
-  P4 -.-> P5[Phase 5: object tables,<br/>multimodal attributes]
-  P5 -.-> P6[Phase 6: retention agent<br/>+ evaluation]
-  P6 -.-> P7[Phase 7: UI]
+  GO -.-> P5[Phase 5: BigQuery ML<br/>churn, CLV, segments, return risk]
+  P5 -.-> P6[Phase 6: object tables,<br/>multimodal attributes]
+  P4 -.-> P7[Phase 7: retention agent<br/>+ evaluation]
+  P5 -.-> P7
+  P6 -.-> P7
+  P7 -.-> P8[Phase 8: UI + operations]
 
   classDef planned stroke-dasharray: 5 5
-  class P4,P5,P6,P7 planned
+  class P4,P5,P6,P7,P8 planned
 ```
 
 ## Inventory

@@ -269,7 +269,7 @@ approximate results. Phase 4 documents the threshold.
 | Pub/Sub | Event messaging | Kafka connector, Snowpipe Streaming source | Not planned |
 | Dataflow | Managed Apache Beam (batch/stream ETL) | Snowpark, external Spark | Not planned |
 | Cloud Composer | Managed Airflow orchestration | Tasks/DAGs, external Airflow | Candidate for scheduling |
-| Cloud Run / Functions | Serverless containers / functions | Snowpark Container Services, external functions | Phase 7 UI host |
+| Cloud Run / Functions | Serverless containers / functions | Snowpark Container Services, external functions | Phase 8 UI host |
 | Dataproc | Managed Spark/Hadoop | Snowpark, external Spark | Not planned |
 | Datastream | CDC from databases into BigQuery | Openflow / partner CDC | Not planned |
 | BigLake / Iceberg tables | Open table formats on GCS governed by BigQuery | Iceberg tables | Not planned |
@@ -277,9 +277,10 @@ approximate results. Phase 4 documents the threshold.
 | Row-level security | Row access policies | Row access policies | Candidate |
 | BI Engine / Looker | In-memory BI acceleration / semantic BI | Search optimization, Sigma/Tableau | Not planned |
 | CMEK, VPC Service Controls | Customer keys, data exfiltration perimeters | Tri-Secret Secure, network policies | Interview topic |
-| Object tables | Query unstructured files in GCS from SQL | Directory tables | Phase 5 |
-| Agent Development Kit (ADK), Agent Engine | Build and host agents | Cortex Agents | Phase 6 |
-| Gen AI evaluation service | Score model outputs | Cortex evaluation tooling | Phase 6 |
+| BigQuery ML (trained models) | Train/evaluate/predict in SQL | Snowpark ML, Cortex ML functions | Phase 5 |
+| Object tables | Query unstructured files in GCS from SQL | Directory tables | Phase 6 |
+| Agent Development Kit (ADK), Agent Engine | Build and host agents | Cortex Agents | Phase 7 |
+| Gen AI evaluation service | Score model outputs | Cortex evaluation tooling | Phase 7 |
 
 ## Certification angle
 Concepts here map most closely to the **Google Cloud Professional Data Engineer** exam

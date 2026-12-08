@@ -109,11 +109,12 @@ items from the same category 67% of the time, versus 5% by chance.
 |---|---|---|
 | **4 Ask questions in plain English** | Staff get answers with cited evidence | Q: "Which shoes do customers say run small?" A: "Solace Shoes 427 and two others. Evidence: 23 reviews and returns [INT-0412, …]" |
 | | It refuses rather than guesses | Q: "How is our new e-bike selling?" A: "No evidence in the data." |
-| **5 Read product photos** | AI describes images (color, style, visible defects) and links them to returns | "Products flagged for weak straps return at 2x the average" |
-| **6 Retention assistant with a report card** | Suggests actions for at-risk high-value customers, graded against the answer key | "Maria returned 3 items for fit; suggest a size-guide email." Score: right evidence 18/20, refused 4/4 trick questions |
-| **7 Simple screen** | Non-technical users can try it | Question box, answer, sources |
+| **5 Predict who will leave and who is worth most** | Trained models score every customer | "Maria: 72% churn risk, $1,900 expected 12-month value, segment 'high-value returner'" |
+| **6 Read product photos** | AI describes images (color, style, visible defects) and links them to returns | "Products flagged for weak straps return at 2x the average" |
+| **7 Retention assistant with a report card** | Suggests actions for at-risk high-value customers, graded against the answer key | "Maria: high value, rising churn risk, 3 fit returns; suggest a size-guide email." Score: right evidence 18/20, refused 4/4 trick questions |
+| **8 Simple screen** | Non-technical users can try it | Question box, answer, sources, customer scores |
 
-*Phase 4-7 examples are illustrative until those phases are verified.*
+*Phase 4-8 examples are illustrative until those phases are verified.*
 
 ---
 
