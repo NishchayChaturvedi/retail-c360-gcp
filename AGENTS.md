@@ -27,4 +27,10 @@ Applies to any coding agent (Claude, Gemini, others) working in this repo.
 - **Numbers:** only figures produced by a verify/benchmark run go in docs. Otherwise mark DRAFT.
 - **Docs every phase:** update `ROADMAP.md`, the architecture doc, the phase ADR, and the
   phase note in `gcp-learning-notes/` (always include the Snowflake comparison).
+- **Running learning docs (update after every phase, never replace):**
+  - `gcp-learning-notes/business_walkthrough.md`: plain-language story for business
+    readers, one running example (Maria), verified figures, illustrative ones labeled.
+  - `gcp-learning-notes/gcp_ramp_guide.md`: add a concept card per new GCP concept
+    (definition, how it appears here, Snowflake equivalent, interview Q&A), plus new
+    gotchas, cheat-sheet commands, and interview questions. Update "Last updated".
 - **Style:** no em dashes in docs.

@@ -18,7 +18,7 @@ sql/04-07_verify_*.sql                   row counts, quality, governance, AI che
 run_phase1-3.sh                          idempotent runners (setup | ... | verify)
 docs/architecture/                       living architecture diagram and inventory
 docs/adr/                                architecture decision records
-gcp-learning-notes/                      Snowflake-to-GCP notes per phase
+gcp-learning-notes/                      business walkthrough, GCP ramp guide, per-phase notes
 AGENTS.md                                rules for coding agents (CLAUDE.md, GEMINI.md point here)
 ```
 
