@@ -33,6 +33,14 @@ answers. Data already lives in BigQuery `us-west1`.
 7. **Cost guardrails:** `maximum_bytes_billed` caps BigQuery scans only; model calls bill on
    Vertex AI. A $20/month budget alert (50/90/100%) on the project covers model spend.
 
+## Outcome (2026-12-07)
+- Text: `gemini-3.8-flash` via the global endpoint. Embeddings: `gemini-embedding-001` in
+  `us-west1` (document text never leaves the region for embedding).
+- `gemini-embedding-2` was unusable here: not served in `us-west1`, and
+  `AI.GENERATE_EMBEDDING` rejected the global endpoint. Phase 5 image work must use
+  Gemini text generation over images instead of multimodal embeddings.
+- 6,000 embeddings built; nearest-neighbour category agreement 0.668 vs 0.0504 chance.
+
 ## Consequences
 - **Data residency trade-off:** with the global endpoint, data stays stored in `us-west1` but
   prompts and text sent for inference may be processed in any Google region. Acceptable

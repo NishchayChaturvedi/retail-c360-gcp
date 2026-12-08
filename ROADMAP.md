@@ -33,23 +33,23 @@ Verified 2026-12-07 with `./run_phase2.sh masking | benchmark | verify`.
       false-merge 0.0000% | false-split 0.5009% (8,308 masters vs 8,300 persons)
 - [x] Row counts and quality checks unchanged from Phase 1 after the Dataform migration
 
-## Phase 3: AI foundation [~]
-Run `./run_phase3.sh setup | budget | models | corpus | embed | verify`, then record results.
+## Phase 3: AI foundation [x]
+Verified 2026-12-07 with `./run_phase3.sh models | corpus | embed | verify`.
 
-- [~] APIs: `aiplatform`, `bigqueryconnection`, `billingbudgets`, `cloudbilling`
-- [~] Dataset `c360_ai` (no expiration): remote models + embeddings
-- [~] Connection `us-west1.vertex-ai-conn`; its service account -> Vertex AI User
-- [x] Budget alert "retail-c360-lab monthly": $20, alerts at 50/90/100% (created 2026-12-07)
-- [x] Dataset `c360_ai`, connection `us-west1.vertex-ai-conn`, Vertex AI User grant (2026-12-07)
-- [x] Finding: `gemini-3.8-flash` is not served in us-west1 (direct call: 404) but answers on
-      the global endpoint. BigQuery reported the regional failure as "Access requires an
-      eligible paid billing account in a supported region" even though billing is paid and
-      linked. Smoke test now tries global first, then regional.
-- [~] Models (smoke-tested in us-west1): text = pending, embedding = pending, 768 dims
-- [~] Corpus: `c360_silver.product_catalog_rich` (1,000), `customer_interactions` (5,000)
-- [~] Planted facts: 15 RUNS_SMALL, 10 QUALITY_DEFECT, 10 HIGHLY_RATED (local truth file)
-- [~] Embeddings: `c360_ai.product_embeddings`, `c360_ai.interaction_embeddings` (Dataform, tag ai)
-- [~] Verify: counts, dimensions, PII check, nearest-neighbour sanity vs chance
+- [x] APIs: `aiplatform`, `bigqueryconnection`, `billingbudgets`, `cloudbilling`
+- [x] Dataset `c360_ai` (no expiration); connection `us-west1.vertex-ai-conn` -> Vertex AI User
+- [x] Budget alert "retail-c360-lab monthly": $20, alerts at 50/90/100%
+- [x] Text model `c360_ai.text_model`: `gemini-3.8-flash` on the **global** endpoint
+      (not served in us-west1; BigQuery surfaced this as a misleading paid-billing error)
+- [x] Embedding model `c360_ai.embedding_model`: `gemini-embedding-001`, **us-west1**, 768 dims.
+      `gemini-embedding-2` unavailable: not served in us-west1, and `AI.GENERATE_EMBEDDING`
+      rejects the global endpoint ("Invalid table-valued function")
+- [x] Corpus: `product_catalog_rich` 1,000 | `customer_interactions` 5,000
+      (PRODUCT_REVIEW 2,000, RETURN_NARRATIVE 1,800, SUPPORT_CHAT 1,200); 0 contact-PII rows
+- [x] Planted facts: 35 (15 RUNS_SMALL, 10 QUALITY_DEFECT, 10 HIGHLY_RATED), local truth file
+- [x] Embeddings: `product_embeddings` 1,000 | `interaction_embeddings` 5,000; all 768 dims;
+      PII gate and all embedding assertions pass
+- [x] Sanity: top-5 neighbours share category 0.668 vs 0.0504 by chance
 
 ## Phase 4: Vector search and grounded answers [ ]
 Brute-force `VECTOR_SEARCH` (below vector-index minimum at this scale), grounded answers with

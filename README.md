@@ -97,6 +97,19 @@ From `./run_phase2.sh masking | benchmark | verify` on 2026-12-07.
 Dynamic data masking needs a Google Cloud organization; this personal project has none, so
 analysts read masked columns built in Dataform. Details: `docs/adr/002-*.md`.
 
+## Phase 3 results
+
+From `./run_phase3.sh verify` on 2026-12-07.
+
+| Item | Result |
+|---|---|
+| Text model | `gemini-3.8-flash` (global endpoint) |
+| Embedding model | `gemini-embedding-001` (us-west1, 768 dims) |
+| Corpus | 1,000 products, 5,000 interactions, 0 rows with contact PII |
+| Planted facts for evaluation | 35 |
+| Embeddings | 1,000 products, 5,000 interactions |
+| Nearest-neighbour sanity (same category in top 5) | 0.668 vs 0.0504 by chance |
+
 ## Run
 
 ```bash
